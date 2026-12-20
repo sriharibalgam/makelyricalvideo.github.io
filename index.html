@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Make Lyrical Video — Lyrical Photo &amp; Video Maker</title>
+  <meta name="description" content="Create stunning lyrical photos and synced lyrical videos right in your browser. Upload your photo(s), add song lyrics and music, preview live, and download." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#">
+        <span class="brand-badge" aria-hidden="true">♪</span>
+        <span class="brand-text">Make <strong>Lyrical Video</strong></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#studio">Studio</a>
+        <a href="#library">Song Library</a>
+        <a href="https://makelyricalvideo.blogspot.com/" target="_blank" rel="noopener">Lyrics Blog ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-inner">
+        <span class="pill">100% Browser-Based · Free · No Watermark</span>
+        <h1>Create <span class="gradient-text">Lyrical Photos &amp; Videos</span> in Seconds</h1>
+        <p class="hero-sub">
+          Upload one or more photos, paste your favorite lyrics (full song or a pallavi/charanam), attach a song link or audio file, and download a share-ready portrait or synced video.
+        </p>
+        <div class="mode-switch" role="tablist" aria-label="Creator mode">
+          <button id="tabPhoto" class="mode-btn active" role="tab" aria-selected="true" data-mode="photo">
+            🖼️ Lyrical Photo Maker
+          </button>
+          <button id="tabVideo" class="mode-btn" role="tab" aria-selected="false" data-mode="video">
+            🎬 Lyrical Video Maker
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="studio" class="container studio-grid">
+      <!-- Left Controls Panel -->
+      <div class="panel controls-panel">
+        <!-- Step 1: Photos -->
+        <div class="card">
+          <div class="card-head">
+            <h2>1. Upload Photo(s)</h2>
+            <span class="hint" id="photoCount">0 selected</span>
+          </div>
+          <label class="dropzone" id="photoDropzone" for="photoInput">
+            <input id="photoInput" type="file" accept="image/png,image/jpeg,image/webp" multiple />
+            <span class="drop-icon">📷</span>
+            <strong>Click to upload or drag &amp; drop</strong>
+            <span class="drop-sub">PNG, JPG, or WebP · Upload multiple photos for video slideshows</span>
+          </label>
+          <div id="photoList" class="photo-list"></div>
+        </div>
+
+        <!-- Step 2: Lyrics -->
+        <div class="card">
+          <div class="card-head">
+            <h2>2. Song Title &amp; Lyrics</h2>
+            <div class="inline-actions">
+              <button type="button" class="btn-ghost" id="copyLyricsBtn">Copy</button>
+              <button type="button" class="btn-ghost" id="downloadTxtBtn">Export .txt</button>
+              <button type="button" class="btn-ghost" id="downloadPdfBtn">Export PDF</button>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>Song Title (optional)</span>
+            <input id="songTitle" type="text" placeholder="e.g., My Favorite Song" />
+          </label>
+
+          <label class="field">
+            <span>Lyrics <small class="muted">(blank line separates stanzas · supports [00:12.50] LRC timestamps)</small></span>
+            <textarea id="lyricsInput" rows="8" placeholder="Paste your lyrics here..."></textarea>
+          </label>
+
+          <!-- Photo-only scope selector -->
+          <div id="photoScopeBox" class="sub-box">
+            <div class="sub-box-head">
+              <strong>Which lyrics should appear on the photo?</strong>
+            </div>
+            <div class="segmented" role="radiogroup" aria-label="Lyrics coverage">
+              <button type="button" class="seg-btn active" data-scope="full">Full Song (Auto-Fit)</button>
+              <button type="button" class="seg-btn" data-scope="stanza">Pick Stanza (Pallavi / Charanam)</button>
+            </div>
+            <div id="stanzaPicker" class="stanza-picker hidden">
+              <p class="hint">Click one or more stanzas to include on the photo:</p>
+              <div id="stanzaChips" class="chip-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Audio (shown in Video mode & optional preview in Photo mode) -->
+        <div class="card" id="audioCard">
+          <div class="card-head">
+            <h2>3. Song Audio</h2>
+            <span class="hint" id="audioStatus">Optional for photo · Used for video</span>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Upload Audio File (best for video export)</span>
+              <input id="audioFileInput" type="file" accept="audio/*" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Or Paste Direct Audio URL (.mp3 / .m4a / .ogg)</span>
+            <div class="input-group">
+              <input id="audioUrlInput" type="url" placeholder="https://example.com/song.mp3" />
+              <button type="button" class="btn-secondary" id="loadAudioUrlBtn">Load</button>
+            </div>
+          </label>
+
+          <audio id="audioPlayer" controls preload="metadata" crossorigin="anonymous" class="studio-audio hidden"></audio>
+          <p class="hint note" id="corsNote">
+            Tip: Local uploaded audio files always record smoothly into exported video. External URLs only include audio in the downloaded video if the remote server allows CORS.
+          </p>
+
+          <!-- Tap to Sync controls (Video mode) -->
+          <div id="syncBox" class="sub-box hidden">
+            <div class="sub-box-head">
+              <strong>Lyric Sync Timing</strong>
+              <span class="hint" id="syncProgress">Auto-distributed</span>
+            </div>
+            <div class="sync-actions">
+              <button type="button" class="btn-secondary" id="startTapSyncBtn">▶ Tap-to-Sync Mode</button>
+              <button type="button" class="btn-primary hidden" id="tapLineBtn">⏱ Stamp Next Line</button>
+              <button type="button" class="btn-ghost" id="resetSyncBtn">Reset to Auto</button>
+            </div>
+            <p class="hint" id="tapNextPreview"></p>
+          </div>
+        </div>
+
+        <!-- Step 4: Style -->
+        <div class="card">
+          <div class="card-head">
+            <h2>4. Style &amp; Format</h2>
+          </div>
+
+          <div class="style-grid">
+            <label class="field">
+              <span>Aspect Ratio</span>
+              <select id="aspectRatio">
+                <option value="1:1">1:1 Square (1080×1080)</option>
+                <option value="9:16">9:16 Status / Reel (1080×1920)</option>
+                <option value="16:9">16:9 Landscape (1280×720)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Backdrop Tint</span>
+              <select id="overlayTint">
+                <option value="light">Light Wash (Poster Style)</option>
+                <option value="dark">Dark Wash (Cinematic)</option>
+                <option value="none">None (Pure Photo)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Text Color</span>
+              <input id="textColor" type="color" value="#6401ae" />
+            </label>
+
+            <label class="field">
+              <span>Font Family</span>
+              <select id="fontFamily">
+                <option value="Inter, Arial, sans-serif">Modern Sans (Inter)</option>
+                <option value="'Playfair Display', Georgia, serif">Elegant Serif (Playfair)</option>
+                <option value="Georgia, serif">Classic Georgia</option>
+              </select>
+            </label>
+
+            <label class="field span-2">
+              <span>Photo Opacity <strong id="photoOpacityVal">45%</strong></span>
+              <input id="photoOpacity" type="range" min="15" max="100" value="45" />
+            </label>
+
+            <label class="field span-2">
+              <span>Lyrics Text Padding / Size Scale <strong id="fontScaleVal">100%</strong></span>
+              <input id="fontScale" type="range" min="70" max="135" value="100" />
+            </label>
+          </div>
+
+          <div id="videoStyleRow" class="style-grid hidden" style="margin-top: 12px;">
+            <label class="field">
+              <span>Photo Motion</span>
+              <select id="motionStyle">
+                <option value="kenburns">Gentle Zoom (Ken Burns)</option>
+                <option value="static">Static Photo</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Seconds per Photo</span>
+              <input id="secondsPerPhoto" type="number" min="2" max="60" value="8" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Preview Panel -->
+      <div class="panel preview-panel">
+        <div class="card preview-card sticky-preview">
+          <div class="card-head">
+            <h2 id="previewTitle">Live Photo Preview</h2>
+            <span class="hint" id="resolutionLabel">1080×1080</span>
+          </div>
+
+          <div class="canvas-stage" id="canvasStage">
+            <canvas id="previewCanvas" width="1080" height="1080"></canvas>
+          </div>
+
+          <!-- Video playback bar -->
+          <div id="videoControls" class="video-controls hidden">
+            <button type="button" class="btn-secondary" id="playPreviewBtn">▶ Play Preview</button>
+            <input type="range" id="seekBar" min="0" max="100" value="0" step="0.1" aria-label="Seek preview" />
+            <span class="time-label" id="timeLabel">0:00 / 0:00</span>
+          </div>
+
+          <div class="export-bar">
+            <button type="button" class="btn-primary btn-lg" id="downloadPhotoBtn">
+              ⬇ Download Lyrical Photo (PNG)
+            </button>
+            <button type="button" class="btn-primary btn-lg hidden" id="exportVideoBtn">
+              ⬇ Export &amp; Download Video (WebM)
+            </button>
+          </div>
+
+          <div id="exportStatus" class="status-banner hidden" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Song Library from songs.json -->
+    <section id="library" class="container library-section">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Song Library</h2>
+            <p class="hint">Loaded from your GitHub <code>songs.json</code> catalog. Click any track to load its audio URL into the studio.</p>
+          </div>
+          <input id="librarySearch" class="search-input" type="search" placeholder="Search songs..." aria-label="Search songs" />
+        </div>
+        <div id="libraryGrid" class="library-grid">
+          <p class="hint">Loading song catalog…</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Built for <a href="https://makelyricalvideo.blogspot.com/" target="_blank" rel="noopener">Make Lyrical Video</a> · Ready for GitHub Pages</p>
+      <p class="hint">All photo &amp; video processing happens locally in your browser. No files are uploaded to any server.</p>
+    </div>
+  </footer>
+
+  <!-- Optional jsPDF for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
